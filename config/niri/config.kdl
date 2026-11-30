@@ -141,6 +141,8 @@ window-rule {
   shadow { off; }
 }
 
+spawn-at-startup "lookapp" "--hidden"
+
 binds {
   Mod+Shift+Slash { show-hotkey-overlay; }
 
