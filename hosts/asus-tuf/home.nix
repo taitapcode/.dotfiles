@@ -70,7 +70,7 @@
         schema_version = 1;
         browser = {
           always_show_status_bar = true;
-          background_opacity = 0.6;
+          background_opacity = 0.75;
           chooser_show_preview = false;
           chooser_start_folder = "last";
           chooser_view_mode = "grid";
