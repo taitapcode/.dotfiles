@@ -31,6 +31,7 @@ in
         text_editor = "nvim";
         code_editor = "nvim";
         terminal = "ghostty";
+        ui_theme = "custom";
       };
     };
   };

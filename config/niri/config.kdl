@@ -141,15 +141,13 @@ window-rule {
   shadow { off; }
 }
 
-spawn-at-startup "lookapp"
-
 binds {
   Mod+Shift+Slash { show-hotkey-overlay; }
 
   Mod+Return hotkey-overlay-title="Open a terminal" { spawn "ghostty"; }
   Mod+B hotkey-overlay-title="Run a browser" { spawn "zen-beta"; }
   Mod+Shift+B hotkey-overlay-title="Toggle battery limit" { spawn "battery" "toggle"; }
-  Mod+E hotkey-overlay-title="Run a file explorer" { spawn "nautilus"; }
+  Mod+E hotkey-overlay-title="Run a file explorer" { spawn "luciole"; }
 
   // Launcher via Look. allow-inhibiting=false keeps the key ours while a fullscreen
   // game, browser or VM holds a keyboard-shortcuts inhibitor.
@@ -319,3 +317,5 @@ binds {
 switch-events {
   lid-close { spawn "noctalia" "msg" "session" "lock"; }
 }
+
+include optional=true "noctalia.kdl"

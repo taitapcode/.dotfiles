@@ -77,7 +77,7 @@ in
         dock = {
           auto_hide = true;
           auto_hide_reveal_delay_ms = 175;
-          background_opacity = 0.85;
+          background_opacity = 1.0;
           cross_axis_padding = 0;
           enabled = true;
           icon_size = 70;
@@ -89,14 +89,12 @@ in
             "com.mitchellh.ghostty"
             "zen-beta"
             "com.nousresearch.hermes"
-            "org.gnome.Nautilus"
+            "dev.noctalia.luciole"
             "vesktop"
             "org.pwmt.zathura"
             "anki"
-            "antigravity"
             "helium"
             "LocalSend"
-            "com.obsproject.Studio"
             "ai.storyteller.wordcraft"
             "ai.storyteller.deckcraft"
             "ai.storyteller.gridcraft"
@@ -283,13 +281,17 @@ in
         };
 
         notification = {
+          background_opacity = 0.8;
           history_retention_hours = 1;
           position = "top_center";
         };
 
-        osd.kinds = {
-          keyboard_layout = false;
-          media = false;
+        osd = {
+          background_opacity = 0.8;
+          kinds = {
+            keyboard_layout = false;
+            media = false;
+          };
         };
 
         plugins.enabled = [ ];
@@ -297,6 +299,7 @@ in
         shell = {
           avatar_path = "${self}/assets/profile.jpg";
           corner_radius_scale = 1.6;
+          font_family = "CaskaydiaCove NFM SemiBold";
           greeter_sync = {
             auto_sync = true;
           };
@@ -305,6 +308,7 @@ in
           password_style = "random";
           screen_time_enabled = true;
           settings_show_advanced = true;
+          settings_window_translucent = true;
           show_location = true;
 
           launcher = {
@@ -322,6 +326,7 @@ in
           };
 
           panel = {
+            border_width = 0.0;
             clipboard_placement = "floating";
             polkit_placement = "attached";
           };
@@ -339,12 +344,25 @@ in
           builtin = "Catppuccin";
           community_palette = "Oxocarbon";
           mode = "dark";
+          pure_black_dark = true;
           source = "wallpaper";
+          terminal_colors = "standard";
           wallpaper_scheme = "m3-content";
           templates = {
-            community_ids = [ ];
-            enable_builtin_templates = false;
-            enable_community_templates = false;
+            builtin_ids = [
+              "gtk3"
+              "gtk4"
+              "luciole"
+              "niri"
+            ];
+            community_ids = [
+              "discord"
+              "hermes"
+              "lazygit"
+              "opencode"
+            ];
+            enable_builtin_templates = true;
+            enable_community_templates = true;
           };
         };
 
@@ -369,7 +387,7 @@ in
             show_label = true;
           };
           clock = {
-            color = "secondary";
+            color = "on_surface";
             format = "{: %H:%M - %A, %d/%m/%Y }";
           };
           media.hide_when_no_media = true;

@@ -93,6 +93,7 @@ The repository defines two NixOS host configurations (`nixosConfigurations`), bo
 | `sops-nix` | `github:Mic92/sops-nix` | follows `nixpkgs`; supplies `homeManagerModules.sops` + `nixosModules.sops` (see section 5) |
 | `qylock` | `github:Darkkal44/qylock` | follows `nixpkgs`; supplies `nixosModules.default` (`programs.qylock`) + `packages.qylock-sddm-themes`, consumed by `service/qylock.nix` |
 | `look` | `github:kunkka19xx/look` | follows `nixpkgs`; supplies `homeModules.default` (`programs.lookapp`, binary + config merge), consumed by `programs/look.nix` |
+| `luciole` | `github:noctalia-dev/luciole` | follows `nixpkgs`; native Wayland file manager, supplies `homeModules.default` + `nixosModules.default`, consumed by `programs/luciole.nix` + `program/luciole.nix` (see section 5) |
 
 - **Consistency Rule (hard)**: every new input MUST declare `inputs.nixpkgs.follows = "nixpkgs"` (and `home-manager.follows = "home-manager"` if it consumes Home Manager) to avoid duplicate package closures in the Nix store.
 - **Noctalia** is *not* a flake input: it comes from `pkgs.noctalia`, configured through the upstream NixOS/Home-Manager `noctalia` modules.
@@ -145,9 +146,9 @@ Both lists are appended to every `nixosConfigurations.<host>.modules`, and `home
 │   │   ├── app/             # anki, artcraft, ghostty, helium, mpv, obs, vesktop, zathura, zen-browser
 │   │   ├── desktop/         # niri.nix
 │   │   │   └── shell/       # noctalia.nix
-│   │   └── programs/        # bat, eza, fcitx5, fish, fzf, git, hermes, kanshi, look, nh, nix-index, nvim, opencode, tmux, yazi, zoxide
+│   │   └── programs/        # bat, eza, fcitx5, fish, fzf, git, hermes, kanshi, look, luciole, nh, nix-index, nvim, opencode, tmux, yazi, zoxide
 │   └── nixos/
-│       ├── program/         # fcitx5, localsend, steam, waydroid
+│       ├── program/         # fcitx5, localsend, luciole, steam, waydroid
 │       └── service/         # keyd, noctalia-greeter, qylock, sddm
 ├── scripts/                 # default.nix + appimg.sh, battery.sh, note.sh, rcc.sh, touchpad.sh
 └── secrets/                 # secrets.yaml — sops/age-encrypted (see section 5)
@@ -284,8 +285,21 @@ imports = [ inputs.hermes-agent.homeManagerModules.default ];
 - **The prebuilt binary is only on the project's own cache** (`lookapp` is absent from `cache.nixos.org`), so `lookapp` compiles from source (Rust + gpui) unless that cache is added as a substituter.
 - **niri has no API to register an app's global hotkey at runtime**, so Look's own hotkey is off (`settings.launcher_hotkey = "none"`) and the toggle is a hand-written bind in `config/niri/config.kdl`: `Mod+D allow-inhibiting=false { spawn "lookapp" "--toggle"; }`. `launcher_hotkey` is not an alternative to that bind — on niri Look only reports a "bind a key manually" notice (`wayland_shortcut.rs` matches `Compositor::Niri` to `report_niri_keybinding()` and registers nothing). `lookapp --toggle` reaches the running instance over D-Bus (`com.look.Desktop`) or, failing that, its control socket — no `gdbus` wrapper is needed (`gdbus` is not installed on this host; `dbus-send`/`busctl` are).
 - `allow-inhibiting=false` matters: without it niri hands `Mod+D` to a window holding a keyboard-shortcuts inhibitor (fullscreen games, browsers, VMs) and Look never opens over them.
-- Autostart is `spawn-at-startup "lookapp"` in the same file — `.desktop` autostart only works on full DEs (GNOME/KDE), not on niri.
 - `settings` also widens indexing: `file_scan_extra_roots = [ "~/.dotfiles" "~/Projects" ]` on top of the Linux defaults (`~/Desktop`, `~/Documents`, `~/Downloads`, `~/Pictures`, `~/Videos`) with `file_scan_depth = 8`. Extra roots may not nest inside a default root or in each other; hidden entries and `skip_dir_names` (`node_modules`, `.venv`, …) are never walked, so `.git` costs nothing and needs no `ignored_patterns_*`. Depth matters: the default 4 reaches only 251 of the 1583 files under `~/Projects` (the hermes-brain skills and HCMUT archives sit 5-8 deep) while 8 stays far under `file_scan_limit = 8000`. Translation needs no config — Look's own `t"` prefix uses the built-in `vi,en,ja` default.
+
+### File manager: Luciole (`programs/luciole.nix` + `program/luciole.nix`)
+
+Nautilus is gone. `hosts/common/home.nix` no longer installs it, `inode/directory` maps to `dev.noctalia.luciole.desktop`, the Noctalia dock pins the app id `dev.noctalia.luciole`, and niri's `Mod+E` spawns `luciole`.
+
+- `programs/luciole.nix` imports `inputs.luciole.homeModules.default` and flips `programs.luciole.enable`, re-exporting the upstream `settings` option as `modules.home.programs.luciole.settings` so host configs never set `programs.*` directly. The upstream module installs the package and renders declared `settings` to `~/.config/luciole/config.toml`, while changes made in the GUI land in `settings.toml` and take precedence. Declare preferences in `settings`; do not edit either file by hand. `settings` accepts an attribute set (converted to TOML), a raw TOML string, or a path, and is validated at build time with `luciole config validate` (`checkConfig`).
+- `program/luciole.nix` is the portal half: `xdg.portal.extraPortals` gets the luciole package (it ships `share/xdg-desktop-portal/portals/luciole.portal` plus the D-Bus service) and `xdg-desktop-portal-gtk` as fallback, and `xdg.portal.config.niri."org.freedesktop.impl.portal.FileChooser"` is `lib.mkForce [ "luciole" "gtk" ]`. The force is required: with `programs.niri.useNautilus = false` the niri module sets that same key to the plain string `"gtk"`, so an unforced list is a type conflict.
+- `services.gvfs.enable` stays on for Trash, mounted drives and `sftp://`/`smb://`; the Luciole package alone does not start the GVfs daemons.
+- The input follows `nixpkgs`, which moves the derivation hash off the project's own Cachix (built against Luciole's pinned nixpkgs), so the first switch compiles `luciole` and its Glycin-patched `gdk-pixbuf`/`librsvg` from source. Do not add `noctalia.cachix.org` expecting a hit, and do not drop `nixpkgs.follows` to obtain one.
+- Luciole is 0.1.x: settings keys and shortcuts can move between releases, so read the pinned module before adding `settings`.
+
+### Noctalia settings ownership (`desktop/shell/noctalia.nix`)
+
+`programs.noctalia.settings` renders `~/.config/noctalia/config.toml` as a store symlink. The running shell also keeps a writable override layer at `~/.local/state/noctalia/settings.toml`, written by its own settings GUI, and **every key present there wins over the declarative value** — a `dock.pinned` edit in the module changes nothing while an older list sits in that file. When a GUI change should stick, copy it into `settings` in the module, then remove the override file so the module becomes the only source (`systemctl --user stop noctalia`, delete the file, start it again — a running instance writes its in-memory values back on exit). `theme.templates` only generates the per-app colour files (`ghostty`, `luciole`, the community list) when `enable_builtin_templates` / `enable_community_templates` are true.
 
 ### Sops secrets (`secrets/`, `modules.home.programs.sops`)
 

@@ -66,6 +66,28 @@
       sops.enable = true;
       opencode.enable = true;
       look.enable = true;
+      luciole.settings = {
+        schema_version = 1;
+        browser = {
+          always_show_status_bar = true;
+          background_opacity = 0.6;
+          chooser_show_preview = false;
+          chooser_start_folder = "last";
+          chooser_view_mode = "grid";
+          color_scheme = "auto";
+          corner_radius_scale = 1.2;
+          remember_folder_views = true;
+          show_hidden = true;
+          show_permanent_deletion = true;
+          show_preview = false;
+          single_window = true;
+          terminal_command = "ghostty";
+          thumbnail_cache_mib = 2048;
+          thumbnail_max_file_mib = 128;
+          thumbnail_policy = "all";
+          view_mode = "grid";
+        };
+      };
     };
     app = {
       zen-browser.enable = true;

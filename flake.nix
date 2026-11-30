@@ -59,6 +59,11 @@
       url = "github:kunkka19xx/look";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    luciole = {
+      url = "github:noctalia-dev/luciole";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

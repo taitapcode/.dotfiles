@@ -89,7 +89,7 @@
   # Cloudflare Warp VPN
   services.cloudflare-warp.enable = true;
 
-  # Needed for the Nautilus trash view (trash://), volume monitoring and MTP
+  # GVfs backs Luciole's Trash, mounted drives and remote locations (sftp/smb)
   services.gvfs.enable = true;
 
   # Programs
@@ -101,7 +101,6 @@
     fish.enable = true;
     niri = {
       enable = true;
-      useNautilus = true;
     };
   };
 
@@ -124,6 +123,7 @@
         useSpecialisation = true;
       };
       localsend.enable = true;
+      luciole.enable = true;
     };
   };
 

@@ -27,7 +27,6 @@ in
     };
 
     modules.home.desktop.shell.noctalia.enable = true;
-
-    xdg.configFile."niri".source = self + "/config/niri";
+    xdg.configFile."niri/config.kdl".source = self + "/config/niri/config.kdl";
   };
 }

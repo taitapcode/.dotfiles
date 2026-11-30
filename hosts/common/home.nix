@@ -84,13 +84,12 @@
     "x-scheme-handler/magnet" = "org.qbittorrent.qBittorrent.desktop";
     "application/x-bittorrent" = "org.qbittorrent.qBittorrent.desktop";
 
-    "inode/directory" = "org.gnome.Nautilus.desktop";
+    "inode/directory" = "dev.noctalia.luciole.desktop";
   };
 
   home.packages = with pkgs; [
     btop
     wl-clipboard
-    nautilus
     ouch
     loupe
     qbittorrent
@@ -103,6 +102,7 @@
     programs = {
       fcitx5.enable = true;
       git.enable = true;
+      luciole.enable = true;
       neovim.enable = true;
       tmux.enable = true;
       nh.enable = true;
