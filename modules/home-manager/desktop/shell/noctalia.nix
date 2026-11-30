@@ -353,19 +353,11 @@ in
           wallpaper_scheme = "m3-content";
           templates = {
             builtin_ids = [
-              "gtk3"
-              "gtk4"
               "luciole"
               "niri"
             ];
-            community_ids = [
-              "discord"
-              "hermes"
-              "lazygit"
-              "opencode"
-            ];
             enable_builtin_templates = true;
-            enable_community_templates = true;
+            enable_community_templates = false;
           };
         };
 
