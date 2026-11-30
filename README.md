@@ -2,7 +2,7 @@
 
 <div align="center">
 
-![NixOS](https://img.shields.io/badge/NixOS-26.05-5277C3?style=for-the-badge&logo=nixos&logoColor=white)
+![NixOS](https://img.shields.io/badge/NixOS-26.11-5277C3?style=for-the-badge&logo=nixos&logoColor=white)
 ![Flakes](https://img.shields.io/badge/Flakes-Enabled-blueviolet?style=for-the-badge&logo=nixos&logoColor=white)
 ![Compositor](https://img.shields.io/badge/Compositor-Niri-5B6078?style=for-the-badge)
 ![Shell Bar](https://img.shields.io/badge/Shell-Noctalia-89B4FA?style=for-the-badge)
