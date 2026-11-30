@@ -84,6 +84,7 @@ hotkey-overlay {
 
 prefer-no-csd
 
+// still used by the niri window-capture bind
 screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 
 animations {
@@ -302,8 +303,9 @@ binds {
 
   Mod+Shift+W { toggle-column-tabbed-display; }
 
-  Mod+Shift+S { screenshot show-pointer=false; }
-  Mod+Shift+Ctrl+S { screenshot-screen show-pointer=false; }
+  // window capture stays on niri: it exposes no ext-image-copy-capture for toplevels
+  Mod+Shift+S { spawn "noctalia" "msg" "screenshot-region"; }
+  Mod+Shift+Ctrl+S { spawn "noctalia" "msg" "screenshot-fullscreen"; }
   Mod+Shift+Alt+S { screenshot-window; }
 
   Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
