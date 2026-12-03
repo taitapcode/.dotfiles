@@ -333,7 +333,8 @@ in
 
           screenshot = {
             confirm_region = true;
-            filename_pattern = "Screenshot from %Y-%m-%d %H-%M-%S";
+            directory = "~/Pictures/Screenshots";
+            filename_pattern = "Screenshot %Y-%m-%d %H-%M-%S";
           };
 
           shadow.direction = "down_right";
