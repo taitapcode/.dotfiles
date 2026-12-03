@@ -19,9 +19,8 @@ in
       enable = true;
       theme = "catppuccin";
       settings = {
+        # launch_at_login = false;
         launcher_hotkey = "none";
-        # "none" hides the search-bar slot, so running apps and their Alt+1..Alt+9
-        # badges no longer show on the home screen.
         bar_slot = "none";
         file_scan_extra_roots = [
           "~/.dotfiles"
