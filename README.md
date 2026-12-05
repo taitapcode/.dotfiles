@@ -40,6 +40,7 @@ The desktop is centered around **[Niri](https://github.com/YaLTeR/niri)** — an
   - **Ghostty** with native Wayland blur and fast GPU acceleration.
   - **Fish Shell** with vi mode, contextual git prompt, `fifc`, and fast CLI navigators (`fzf`, `zoxide`, `yazi`, `eza`, `bat`).
   - **Neovim** configured modularly in Lua (`blink-cmp`, `snacks.nvim`, Treesitter, LSPs, formatters, and snippets).
+  - **Google Antigravity** (2.0 app) from the `antigravity-nix` flake, wrapped with Wayland and fcitx5 IME flags.
   - **Hermes Agent** CLI configured declaratively through its upstream Home Manager module (no `hermes config set` — see below).
 - **🔐 Encrypted Secrets at Rest**: API keys and tokens managed with [sops-nix](https://github.com/Mic92/sops-nix) + **age**, committed only in ciphertext (`secrets/secrets.yaml`).
 
@@ -72,7 +73,7 @@ The desktop is centered around **[Niri](https://github.com/YaLTeR/niri)** — an
 - **CLI Utilities**: `eza` (modern ls), `bat` (cat with syntax highlighting), `yazi` (file manager), `zoxide` (smart cd), `fzf`, `ripgrep`, `lazygit`, `btop`, `nix-index`
 
 ### Applications & Productivity
-- **Development**: Modular Neovim, Opencode, Hermes Agent CLI (declaratively managed)
+- **Development**: Modular Neovim, Antigravity, Opencode, Hermes Agent CLI (declaratively managed)
 - **Web Browsers**: [Zen Browser](https://zen-browser.app/) (Beta), [Helium Browser](https://github.com/oxcl/nix-flake-helium-browser)
 - **Documents & Media**: Zathura (PDF/EPUB), Loupe (Images), MPV (Audio/Video), ArtCraft suite (WordCraft, GridCraft, DeckCraft, PhotoCraft, PdfCraft)
 - **Communication & Social**: Vesktop (Discord with Vencord plugins), LocalSend

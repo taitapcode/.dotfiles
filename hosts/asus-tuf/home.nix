@@ -98,6 +98,7 @@
       helium.enable = true;
       obs.enable = true;
       artcraft.enable = true;
+      antigravity.enable = true;
     };
     desktop.niri.enable = true;
   };

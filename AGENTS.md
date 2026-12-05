@@ -89,6 +89,7 @@ The repository defines two NixOS host configurations (`nixosConfigurations`), bo
 | `zen-browser` | `github:0xc000022070/zen-browser-flake` | follows `nixpkgs` **and** `home-manager` |
 | `helium-flake` | `github:oxcl/nix-flake-helium-browser` | follows `nixpkgs` |
 | `nix-index-database` | `github:nix-community/nix-index-database` | follows `nixpkgs` |
+| `antigravity-nix` | `github:jacopone/antigravity-nix` | follows `nixpkgs`; installs the Antigravity 2.0 app (`google-antigravity`) — the IDE moved to `google-antigravity-ide` (see section 5) |
 | `hermes-agent` | `github:NousResearch/hermes-agent` | follows `nixpkgs` **and** `home-manager`; ships the upstream Home Manager module consumed by `programs/hermes.nix` |
 | `sops-nix` | `github:Mic92/sops-nix` | follows `nixpkgs`; supplies `homeManagerModules.sops` + `nixosModules.sops` (see section 5) |
 | `qylock` | `github:Darkkal44/qylock` | follows `nixpkgs`; supplies `nixosModules.default` (`programs.qylock`) + `packages.qylock-sddm-themes`, consumed by `service/qylock.nix` |
@@ -143,7 +144,7 @@ Both lists are appended to every `nixosConfigurations.<host>.modules`, and `home
 │   └── acer-aspire/         # configuration.nix + hardware.nix + home.nix  (LEGACY)
 ├── modules/
 │   ├── home-manager/
-│   │   ├── app/             # anki, artcraft, ghostty, helium, mpv, obs, vesktop, zathura, zen-browser
+│   │   ├── app/             # anki, antigravity, artcraft, ghostty, helium, mpv, obs, vesktop, zathura, zen-browser
 │   │   ├── desktop/         # niri.nix
 │   │   │   └── shell/       # noctalia.nix
 │   │   └── programs/        # bat, eza, fcitx5, fish, fzf, git, hermes, kanshi, look, luciole, nh, nix-index, nvim, opencode, tmux, yazi, zoxide
@@ -296,6 +297,18 @@ Nautilus is gone. `hosts/common/home.nix` no longer installs it, `inode/director
 - `services.gvfs.enable` stays on for Trash, mounted drives and `sftp://`/`smb://`; the Luciole package alone does not start the GVfs daemons.
 - The input follows `nixpkgs`, which moves the derivation hash off the project's own Cachix (built against Luciole's pinned nixpkgs), so the first switch compiles `luciole` and its Glycin-patched `gdk-pixbuf`/`librsvg` from source. Do not add `noctalia.cachix.org` expecting a hit, and do not drop `nixpkgs.follows` to obtain one.
 - Luciole is 0.1.x: settings keys and shortcuts can move between releases, so read the pinned module before adding `settings`.
+
+### App: Antigravity (`app/antigravity.nix`)
+
+`antigravity-nix` is version-pinned by its own `flake.lock`, so the app only moves when you run `nix flake update antigravity-nix`. Since Antigravity 2.0 (May 2026) the flake splits into three packages and **`default` is no longer the IDE**:
+
+- `google-antigravity` (= `default`) — the Antigravity 2.0 app; this is what the module installs.
+- `google-antigravity-ide` — the legacy IDE, same product the `nixpkgs` `antigravity-ide` package ships.
+- `google-antigravity-cli` — the `agy` CLI, successor to the Gemini CLI.
+
+Every variant has an `-no-fhs` twin. FHS is the default so the bundled Chromium finds its libraries, but its bubblewrap sandbox sets `no new privileges`, which breaks `sudo` in the integrated terminal — set `useFHS = false` on the `callPackage` if that ever matters.
+
+The flake installs the raw FHS launcher without Chromium switches, unlike the nixpkgs VSCode wrapper (which adds them when `NIXOS_OZONE_WL` is set), so the module wraps the binary itself to force `--ozone-platform-hint=auto`, `--enable-wayland-ime` and `--wayland-text-input-version=3`. The desktop entry is `antigravity.desktop` and the Noctalia dock pins the app id `antigravity`.
 
 ### Noctalia settings ownership (`desktop/shell/noctalia.nix`)
 

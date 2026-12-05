@@ -94,6 +94,7 @@ in
             "org.pwmt.zathura"
             "anki"
             "helium"
+            "antigravity"
             "LocalSend"
             "ai.storyteller.wordcraft"
             "ai.storyteller.deckcraft"
