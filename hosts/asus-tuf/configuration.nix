@@ -113,10 +113,7 @@
       };
     };
     program = {
-      fcitx5 = {
-        enable = true;
-        users = [ "tai" ];
-      };
+      fcitx5.enable = true;
       waydroid.enable = true;
       steam = {
         enable = true;

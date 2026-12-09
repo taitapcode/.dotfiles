@@ -69,6 +69,11 @@
       url = "github:noctalia-dev/luciole";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    ngosen = {
+      url = "github:ngosen/ngosen";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

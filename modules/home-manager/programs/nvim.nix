@@ -160,7 +160,6 @@ in
         initLua = ''
           ${loadHelper "keymap"}
           ${loadHelper "trailspace"}
-          ${loadHelper "fcitx5"}
 
           ${loadConfig "options"}
           ${loadConfig "keymaps"}

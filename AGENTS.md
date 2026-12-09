@@ -63,7 +63,7 @@ The repository defines two NixOS host configurations (`nixosConfigurations`), bo
 - **Filesystems**: NTFS `/mnt/Storage` via `ntfs3` (`nofail`), mounted by UUID.
 - **Network**: NetworkManager + Cloudflare WARP (`services.cloudflare-warp.enable = true`).
 - **Desktop**: Niri compositor + Noctalia shell bar, **SDDM (Wayland greeter) with the qylock `enfield` theme as display manager**, Catppuccin Mocha (accent `blue`), Banana cursor (`size = 28`), Colloid-Dark icons. The Noctalia Greeter (`greetd`) module still exists but is *not* enabled on this host.
-- **Input**: `keyd` swaps `Caps Lock` ⇄ `Esc` at hardware level; `fcitx5` + `fcitx5-lotus` (Vietnamese, Wayland) with `waydroid` for Android apps.
+- **Input**: `keyd` swaps `Caps Lock` ⇄ `Esc` at hardware level; `fcitx5` + Ngó Sen (Vietnamese, Wayland) with `waydroid` for Android apps.
 - **Display profile**: `kanshi` pins the internal panel to `1920x1080@144Hz`.
 - **All new modules, packages and changes MUST target and be verified against `asus-tuf`.**
 
@@ -95,6 +95,7 @@ The repository defines two NixOS host configurations (`nixosConfigurations`), bo
 | `qylock` | `github:Darkkal44/qylock` | follows `nixpkgs`; supplies `nixosModules.default` (`programs.qylock`) + `packages.qylock-sddm-themes`, consumed by `service/qylock.nix` |
 | `look` | `github:kunkka19xx/look` | follows `nixpkgs`; supplies `homeModules.default` (`programs.lookapp`, binary + config merge), consumed by `programs/look.nix` |
 | `luciole` | `github:noctalia-dev/luciole` | follows `nixpkgs`; native Wayland file manager, supplies `homeModules.default` + `nixosModules.default`, consumed by `programs/luciole.nix` + `program/luciole.nix` (see section 5) |
+| `ngosen` | `github:ngosen/ngosen` | follows `nixpkgs`; Vietnamese fcitx5 addon (`packages.default` = `fcitx5-ngosen`, built from source: Rust + Qt), consumed by `program/fcitx5.nix` (see section 5) |
 
 - **Consistency Rule (hard)**: every new input MUST declare `inputs.nixpkgs.follows = "nixpkgs"` (and `home-manager.follows = "home-manager"` if it consumes Home Manager) to avoid duplicate package closures in the Nix store.
 - **Noctalia** is *not* a flake input: it comes from `pkgs.noctalia`, configured through the upstream NixOS/Home-Manager `noctalia` modules.
@@ -133,7 +134,7 @@ Both lists are appended to every `nixosConfigurations.<host>.modules`, and `home
 ├── flake.lock               # Pinned input hashes
 ├── assets/                  # icons/, wallpapers/, profile.jpg, screenshot.png
 ├── config/                  # Raw app configs consumed by modules (see table below)
-│   ├── fcitx5/              # conf/*.conf + config + profile
+│   ├── fcitx5/              # conf/*.conf + config + profile + ngosen/ (captured Ngó Sen state)
 │   ├── niri/config.kdl
 │   ├── nvim/                # helper/ config/ plugin/ external/ snippets/
 │   └── opencode/command/    # commit.md
@@ -151,7 +152,7 @@ Both lists are appended to every `nixosConfigurations.<host>.modules`, and `home
 │   └── nixos/
 │       ├── program/         # fcitx5, localsend, luciole, steam, waydroid
 │       └── service/         # keyd, noctalia-greeter, qylock, sddm
-├── scripts/                 # default.nix + appimg.sh, battery.sh, note.sh, rcc.sh, touchpad.sh
+├── scripts/                 # default.nix + appimg.sh, battery.sh, ngosen-capture.sh, note.sh, rcc.sh, touchpad.sh
 └── secrets/                 # secrets.yaml — sops/age-encrypted (see section 5)
 ```
 
@@ -175,8 +176,8 @@ Check the existing module before wiring a new config. The repo uses three patter
    ```
 2. **Inline via `builtins.readFile`** — Neovim Lua (`helper/*.lua`, `config/*.lua`, `plugin/*.lua`) is read into Nix strings and injected into Neovim options/plugin specs. Bespoke tooling files (`external/stylua.toml`, `external/clang-format`, `external/asm-lsp.toml`, `snippets/*.json`) are symlinked individually via `xdg.configFile`.
 3. **Individual file symlink** — e.g. Fcitx5 links each conf file to `xdg.configFile."fcitx5/..."` rather than the whole directory.
-   Caveat: fcitx5 saves a config via temp-file + `rename()`, so a runtime save (settings GUI Apply, tray toggle) *replaces the store symlink with a regular file*. The declared value re-asserts itself on the next switch; only files left unmanaged beside it (e.g. `fcitx5/conf/lotus-app-rules.conf`) keep runtime changes permanently.
-   Input methods are split into **two groups** on purpose: `Default` (`keyboard-us` + `lotus`) and `Japanese` (`keyboard-us` + `mozc`). Fcitx5 has no per-input-method hotkey, so `Ctrl+Space` (`TriggerKeys`/`EnumerateForwardKeys`) only cycles inside the current group while `Super+Alt+Space` (`EnumerateGroupForwardKeys`) hops between them — do not collapse this back into one group.
+   Caveat: fcitx5 saves a config via temp-file + `rename()`, so a runtime save (settings GUI Apply, tray toggle) *replaces the store symlink with a regular file*. The declared value re-asserts itself on the next switch. `conf/ngosen.conf` is the exception and is deliberately **not** symlinked — see "Input method: Ngó Sen" in section 5.
+   Input methods are split into **two groups** on purpose: `Default` (`ngosen` alone) and `Japanese` (`keyboard-us` + `mozc`). Ngó Sen has its own `Super+Space` toggle for English, so it needs no keyboard layout next to it; mozc does. `Super+Alt+Space` (`EnumerateGroupForwardKeys`) hops between the groups — do not collapse this back into one group, and do not put `keyboard-us` back beside `ngosen`: Ngó Sen's own migration addon drops it again on the next start.
 
 Never convert one pattern into another opportunistically; each exists because the app behaves differently (e.g. Neovim needs `readFile` so Lua can be interpolated).
 
@@ -228,11 +229,11 @@ Add `self` / `inputs` to the argument list only when the module actually uses th
 Modules may expose extra typed options next to `enable` — follow the existing style:
 
 ```nix
-# modules/nixos/program/fcitx5.nix
-users = lib.mkOption {
-  type = lib.types.listOf lib.types.str;
-  default = [ ];
-  example = [ "tai" ];
+# modules/nixos/service/qylock.nix
+theme = lib.mkOption {
+  type = lib.types.str;
+  default = "enfield";
+  example = "nier-automata";
   description = "…";
 };
 ```
@@ -267,6 +268,25 @@ imports = [ inputs.hermes-agent.homeManagerModules.default ];
 - `services.hermes-agent.settings` is **deep-merged** into `~/.hermes/config.yaml` on every switch: keys Nix declares always **win**, keys it does not declare (`_config_version`, onboarding state, runtime-written keys) are **preserved**.
 - Enabling it writes `~/.hermes/.managed`, after which the CLI **refuses** `hermes config set|edit` and `hermes setup`, pointing at `home-manager switch`. **Change Hermes configuration in `hermes.nix`, never with the CLI.**
 - DeepSeek is text-only, so `auxiliary.vision` routes image/OCR work to Gemini. Every config key lives in `settings` — keep them there, do not edit `~/.hermes/config.yaml` by hand.
+
+### Input method: Ngó Sen (`program/fcitx5.nix` + `programs/fcitx5.nix`)
+
+Ngó Sen replaced `fcitx5-lotus` as the Vietnamese IME. It is a fcitx5 addon, so the system side is just the addon package from the `ngosen` flake input:
+
+```nix
+# modules/nixos/program/fcitx5.nix
+addons = [ ngosen pkgs.fcitx5-mozc ];
+environment.systemPackages = [ ngosen ];
+```
+
+- **No daemon, no uinput.** Unlike lotus there is no `fcitx5-lotus-server@<user>`, no `uinput_proxy` user, no udev rules, no `systemd.packages` and no `boot.kernelModules = [ "uinput" ]` — Sen/Preedit reach the app through surrounding text and XTest. Do not reintroduce any of that; the module option `users` was deleted for the same reason, so hosts only set `fcitx5.enable`.
+- **The addon package must stay in `environment.systemPackages`**: `i18n.inputMethod` only links addons into the wrapped `fcitx5` binary, so `fcitx5-ngosen-settings` (settings window) and its desktop entry would otherwise be off `PATH`.
+- **Built from source** (Rust + Qt, `doCheck = true`, absent from `cache.nixos.org`), so the first switch after a version bump compiles it. Bump with `nix flake update ngosen`; the input follows `nixpkgs`.
+- **`config/fcitx5/ngosen/` holds captured Ngó Sen state, never symlinked.** The settings window and the `` ` `` per-app menu rewrite these files, and the engine writes them with ofstream/rename, so a store symlink would be read-only and every GUI save would fail. `home.activation.fcitx5NgosenSeed` installs each file in that directory as a real copy while it is absent (`builtins.readDir` drives the list, so a newly captured file needs no module edit); afterwards the live file is authoritative and GUI changes survive switches. To move a change back into the repo, run `ngosen-capture` (installed from `scripts/ngosen-capture.sh`), review `git diff`, commit. Captured: `ngosen.conf`, `ngosen-app-rules.conf`, `ngosen-vim-apps.conf`, `ngosen-emoji-apps.conf`, `ngosen-suggest-apps.conf`, `ngosen-teencode-apps.conf`, `ngosen-macro-table.conf`, `ngosen-custom-keymap.conf`. Deliberately not captured (machine runtime state): `ngosen-app-switch.conf`, `ngosen-emoji-words.conf`, `ngosen-web-terminal-apps.conf`, `ngosen-emoji-history.conf`.
+- The captured `ngosen.conf` pins `VietnameseOn=True`, `SettingsVersion=2`, `AutoNonVnRestore=False` and `ToggleKey = Super+Space`; everything else in it is commented out, i.e. left at Ngó Sen's default (`Mode=Sen`, `InputMethod=Telex`). `SettingsVersion` is load-bearing: without it Ngó Sen's legacy upgrade path rewrites `ToggleKey` to `Ctrl+Space` instead of the declared chord. The file is written by the settings window, so capture it after a GUI change instead of editing it by hand.
+- **`Hotkey/TriggerKeys` and `Hotkey/EnumerateForwardKeys` in `config/fcitx5/config` are empty on purpose.** fcitx5 handles its global switch keys in the `InputMethod` event phase, registered before the addon's key handler, so a chord bound in both places is consumed by fcitx5 and Ngó Sen's toggle never fires. `Super+Space` therefore belongs to Ngó Sen alone; `Super+Alt+Space` (`EnumerateGroupForwardKeys`) stays with fcitx5 for the group hop. Do not add `Super+space` back to the fcitx config.
+- Per-app modes live in `~/.config/fcitx5/conf/ngosen-app-rules.conf` as plain `app=mode` lines (`0` Off, `2` Sen, `5` Preedit), written by the `` ` `` menu in each app; the addon's migration addon copies the old `lotus-app-rules.conf` there on first start.
+- **Migration addon** (`ngosenmigrate`, loaded before the profile is read): copies `lotus.conf`, `lotus-app-rules.conf`, `lotus-macro-table.conf`, `lotus-custom-keymap.conf`, `lotus-emoji-history.conf` to their `ngosen-*` twins, renames `lotus` → `ngosen` in the fcitx5 profile, and drops a lone `keyboard-*` item sitting beside Ngó Sen. It only renames when `inputmethod/lotus.conf` is absent from the addon search path, so never keep `fcitx5-lotus` installed alongside.
 
 ### Greeter: qylock SDDM theme (`service/qylock.nix`)
 
@@ -358,6 +378,7 @@ Registered scripts:
 | `battery.sh` | `libnotify`, `coreutils`, `gnugrep` + `asusctl` (Linux only) | `pkgs.myScripts.battery` |
 | `touchpad.sh` | `libnotify`, `coreutils`, `gnugrep` + `niri` (Linux only) | `pkgs.myScripts.touchpad` |
 | `appimg.sh` | `coreutils`, `desktop-file-utils`, `file`, `findutils`, `gawk`, `gnugrep`, `libarchive`, `squashfsTools` | `pkgs.myScripts.appimg` |
+| `ngosen-capture.sh` | `coreutils`, `procps` | `pkgs.myScripts.ngosen-capture` |
 
 ### Adding a new script
 
