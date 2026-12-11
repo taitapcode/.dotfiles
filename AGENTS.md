@@ -134,7 +134,7 @@ Both lists are appended to every `nixosConfigurations.<host>.modules`, and `home
 ├── flake.lock               # Pinned input hashes
 ├── assets/                  # icons/, wallpapers/, profile.jpg, screenshot.png
 ├── config/                  # Raw app configs consumed by modules (see table below)
-│   ├── fcitx5/              # conf/*.conf + config + profile + ngosen/ (captured Ngó Sen state)
+│   ├── fcitx5/              # config + profile + conf/*.conf + ngosen-default.conf (seed)
 │   ├── niri/config.kdl
 │   ├── nvim/                # helper/ config/ plugin/ external/ snippets/
 │   └── opencode/command/    # commit.md
@@ -152,7 +152,7 @@ Both lists are appended to every `nixosConfigurations.<host>.modules`, and `home
 │   └── nixos/
 │       ├── program/         # fcitx5, localsend, luciole, steam, waydroid
 │       └── service/         # keyd, noctalia-greeter, qylock, sddm
-├── scripts/                 # default.nix + appimg.sh, battery.sh, ngosen-capture.sh, note.sh, rcc.sh, touchpad.sh
+├── scripts/                 # default.nix + appimg.sh, battery.sh, note.sh, rcc.sh, touchpad.sh
 └── secrets/                 # secrets.yaml — sops/age-encrypted (see section 5)
 ```
 
@@ -282,8 +282,8 @@ environment.systemPackages = [ ngosen ];
 - **No daemon, no uinput.** Unlike lotus there is no `fcitx5-lotus-server@<user>`, no `uinput_proxy` user, no udev rules, no `systemd.packages` and no `boot.kernelModules = [ "uinput" ]` — Sen/Preedit reach the app through surrounding text and XTest. Do not reintroduce any of that; the module option `users` was deleted for the same reason, so hosts only set `fcitx5.enable`.
 - **The addon package must stay in `environment.systemPackages`**: `i18n.inputMethod` only links addons into the wrapped `fcitx5` binary, so `fcitx5-ngosen-settings` (settings window) and its desktop entry would otherwise be off `PATH`.
 - **Built from source** (Rust + Qt, `doCheck = true`, absent from `cache.nixos.org`), so the first switch after a version bump compiles it. Bump with `nix flake update ngosen`; the input follows `nixpkgs`.
-- **`config/fcitx5/ngosen/` holds captured Ngó Sen state, never symlinked.** The settings window and the `` ` `` per-app menu rewrite these files, and the engine writes them with ofstream/rename, so a store symlink would be read-only and every GUI save would fail. `home.activation.fcitx5NgosenSeed` installs each file in that directory as a real copy while it is absent (`builtins.readDir` drives the list, so a newly captured file needs no module edit); afterwards the live file is authoritative and GUI changes survive switches. To move a change back into the repo, run `ngosen-capture` (installed from `scripts/ngosen-capture.sh`), review `git diff`, commit. Captured: `ngosen.conf`, `ngosen-app-rules.conf`, `ngosen-vim-apps.conf`, `ngosen-emoji-apps.conf`, `ngosen-suggest-apps.conf`, `ngosen-teencode-apps.conf`, `ngosen-macro-table.conf`, `ngosen-custom-keymap.conf`. Deliberately not captured (machine runtime state): `ngosen-app-switch.conf`, `ngosen-emoji-words.conf`, `ngosen-web-terminal-apps.conf`, `ngosen-emoji-history.conf`.
-- The captured `ngosen.conf` pins `VietnameseOn=True`, `SettingsVersion=2`, `AutoNonVnRestore=False` and `ToggleKey = Super+Space`; everything else in it is commented out, i.e. left at Ngó Sen's default (`Mode=Sen`, `InputMethod=Telex`). `SettingsVersion` is load-bearing: without it Ngó Sen's legacy upgrade path rewrites `ToggleKey` to `Ctrl+Space` instead of the declared chord. The file is written by the settings window, so capture it after a GUI change instead of editing it by hand.
+- **`config/fcitx5/ngosen-default.conf` is a seed, never a symlink.** `home.activation.fcitx5NgosenSeed` copies it to `~/.config/fcitx5/conf/ngosen.conf` as a real file, and only while that file is absent; afterwards the live file is authoritative, because the settings window and the `` ` `` per-app menu rewrite it and the engine writes its siblings with ofstream/rename — a store symlink would be read-only and every GUI save would fail. So change a running box in the GUI (`fcitx5-ngosen-settings`), and extend the seed only with what a fresh install must get right. Nothing under `~/.config/fcitx5/conf/ngosen-*.conf` is tracked back into the repo: `ngosen-app-rules.conf`, `ngosen-vim-apps.conf`, `ngosen-emoji-apps.conf`, `ngosen-suggest-apps.conf`, `ngosen-teencode-apps.conf`, `ngosen-macro-table.conf`, `ngosen-custom-keymap.conf`, `ngosen-app-switch.conf`, `ngosen-emoji-words.conf`, `ngosen-web-terminal-apps.conf` and `ngosen-emoji-history.conf` are all runtime state.
+- The seed pins `Mode=Sen`, `InputMethod=Telex`, `OutputCharset=Unicode`, `VietnameseOn=True`, `SettingsVersion=2` and `[ToggleKey] 0=Super+space`; the live file additionally has `AutoNonVnRestore=False`, which the GUI toggled. `SettingsVersion` is load-bearing: without it Ngó Sen's legacy upgrade path rewrites `ToggleKey` to `Ctrl+Space` instead of the declared chord.
 - **`Hotkey/TriggerKeys` and `Hotkey/EnumerateForwardKeys` in `config/fcitx5/config` are empty on purpose.** fcitx5 handles its global switch keys in the `InputMethod` event phase, registered before the addon's key handler, so a chord bound in both places is consumed by fcitx5 and Ngó Sen's toggle never fires. `Super+Space` therefore belongs to Ngó Sen alone; `Super+Alt+Space` (`EnumerateGroupForwardKeys`) stays with fcitx5 for the group hop. Do not add `Super+space` back to the fcitx config.
 - Per-app modes live in `~/.config/fcitx5/conf/ngosen-app-rules.conf` as plain `app=mode` lines (`0` Off, `2` Sen, `5` Preedit), written by the `` ` `` menu in each app; the addon's migration addon copies the old `lotus-app-rules.conf` there on first start.
 - **Migration addon** (`ngosenmigrate`, loaded before the profile is read): copies `lotus.conf`, `lotus-app-rules.conf`, `lotus-macro-table.conf`, `lotus-custom-keymap.conf`, `lotus-emoji-history.conf` to their `ngosen-*` twins, renames `lotus` → `ngosen` in the fcitx5 profile, and drops a lone `keyboard-*` item sitting beside Ngó Sen. It only renames when `inputmethod/lotus.conf` is absent from the addon search path, so never keep `fcitx5-lotus` installed alongside.
@@ -378,7 +378,6 @@ Registered scripts:
 | `battery.sh` | `libnotify`, `coreutils`, `gnugrep` + `asusctl` (Linux only) | `pkgs.myScripts.battery` |
 | `touchpad.sh` | `libnotify`, `coreutils`, `gnugrep` + `niri` (Linux only) | `pkgs.myScripts.touchpad` |
 | `appimg.sh` | `coreutils`, `desktop-file-utils`, `file`, `findutils`, `gawk`, `gnugrep`, `libarchive`, `squashfsTools` | `pkgs.myScripts.appimg` |
-| `ngosen-capture.sh` | `coreutils`, `procps` | `pkgs.myScripts.ngosen-capture` |
 
 ### Adding a new script
 
