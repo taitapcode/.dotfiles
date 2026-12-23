@@ -135,10 +135,14 @@ in
   # Base programs
   programs.nix-ld.enable = true;
 
-  nix.settings.experimental-features = [
-    "nix-command"
-    "flakes"
-  ];
+  nix.settings = {
+    experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
+    auto-optimise-store = true;
+    min-free = 25 * 1024 * 1024 * 1024;
+  };
 
   system.stateVersion = "26.11";
 }
