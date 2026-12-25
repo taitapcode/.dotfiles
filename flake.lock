@@ -21,6 +21,26 @@
         "type": "github"
       }
     },
+    "artcraft": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798089517,
+        "narHash": "sha256-bo9eK6YTrLSQ/XITC75KLgkuaWDCHs+DEWMMxG59vsQ=",
+        "owner": "Hy4ri",
+        "repo": "artcraft-flake",
+        "rev": "b39c9150f49b13e2546fac786663b3407f7904d9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Hy4ri",
+        "repo": "artcraft-flake",
+        "type": "github"
+      }
+    },
     "catppuccin": {
       "inputs": {
         "nixpkgs": [
@@ -373,6 +393,7 @@
     "root": {
       "inputs": {
         "antigravity-nix": "antigravity-nix",
+        "artcraft": "artcraft",
         "catppuccin": "catppuccin",
         "helium-flake": "helium-flake",
         "hermes-agent": "hermes-agent",

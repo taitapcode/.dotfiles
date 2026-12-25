@@ -90,6 +90,7 @@ The repository defines two NixOS host configurations (`nixosConfigurations`), bo
 | `helium-flake` | `github:oxcl/nix-flake-helium-browser` | follows `nixpkgs` |
 | `nix-index-database` | `github:nix-community/nix-index-database` | follows `nixpkgs` |
 | `antigravity-nix` | `github:jacopone/antigravity-nix` | follows `nixpkgs`; installs the Antigravity 2.0 app (`google-antigravity`) — the IDE moved to `google-antigravity-ide` (see section 5) |
+| `artcraft` | `github:Hy4ri/artcraft-flake` | follows `nixpkgs`; supplies all ArtCraft app packages (`photocraft`, `vectorcraft`, …), consumed by `app/artcraft.nix` |
 | `hermes-agent` | `github:NousResearch/hermes-agent` | follows `nixpkgs` **and** `home-manager`; ships the upstream Home Manager module consumed by `programs/hermes.nix` |
 | `sops-nix` | `github:Mic92/sops-nix` | follows `nixpkgs`; supplies `homeManagerModules.sops` + `nixosModules.sops` (see section 5) |
 | `qylock` | `github:Darkkal44/qylock` | follows `nixpkgs`; supplies `nixosModules.default` (`programs.qylock`) + `packages.qylock-sddm-themes`, consumed by `service/qylock.nix` |
