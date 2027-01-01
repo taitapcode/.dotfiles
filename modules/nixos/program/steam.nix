@@ -5,8 +5,13 @@
 }:
 let
   cfg = config.modules.nixos.program.steam;
+in
+{
+  options.modules.nixos.program.steam = {
+    enable = lib.mkEnableOption "Enable Steam support";
+  };
 
-  steamConfig = {
+  config = lib.mkIf cfg.enable {
     boot.supportedFilesystems = [ "ntfs3" ];
 
     nixpkgs.overlays = [
@@ -23,23 +28,4 @@ let
       gamemode.enable = true;
     };
   };
-in
-{
-  options.modules.nixos.program.steam = {
-    enable = lib.mkEnableOption "Enable Steam support";
-    useSpecialisation = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-      description = "Isolate Steam into a separate boot entry via specialisation.";
-    };
-  };
-
-  config = lib.mkIf cfg.enable (
-    lib.mkMerge [
-      (lib.mkIf (!cfg.useSpecialisation) steamConfig)
-      (lib.mkIf cfg.useSpecialisation {
-        specialisation.gaming.configuration = steamConfig;
-      })
-    ]
-  );
 }

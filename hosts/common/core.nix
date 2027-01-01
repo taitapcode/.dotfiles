@@ -133,6 +133,7 @@ in
   nixpkgs.config.allowUnfree = true;
 
   # Base programs
+  programs.fish.enable = true;
   programs.nix-ld.enable = true;
 
   nix.settings = {

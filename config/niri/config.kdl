@@ -35,10 +35,6 @@ input {
   focus-follows-mouse max-scroll-amount="0%"
 }
 
-// Touchpad toggle: the `touchpad` script writes this file and niri live-reloads it.
-// It holds a comment while the touchpad is on, and `input { touchpad { off } }` when off.
-include optional=true "~/.local/state/niri/touchpad.kdl"
-
 // Settings that influence how windows are positioned and sized.
 layout {
   gaps 5
@@ -75,7 +71,7 @@ layout {
 
 cursor {
   xcursor-theme "Banana"
-  xcursor-size 24
+  xcursor-size 28
 }
 
 hotkey-overlay {
@@ -178,10 +174,12 @@ binds {
   XF86MonBrightnessUp   allow-when-locked=true { spawn "noctalia" "msg" "brightness-up"; }
   XF86MonBrightnessDown allow-when-locked=true { spawn "noctalia" "msg" "brightness-down"; }
 
-  // Touchpad toggle (Fn+F10) via helper script
-  XF86TouchpadToggle { spawn "touchpad" "toggle"; }
+  // Touchpad toggle (Fn+F10)
+  XF86TouchpadToggle { toggle-touchpad; }
 
-  Mod+Tab repeat=false { toggle-overview; }
+  Super {
+    release { toggle-overview; }
+  }
   Mod+C repeat=false { close-window; }
 
   // Navigation and Window moving
@@ -301,7 +299,6 @@ binds {
 
   Mod+Shift+W { toggle-column-tabbed-display; }
 
-  // window capture stays on niri: it exposes no ext-image-copy-capture for toplevels
   Mod+Shift+S { spawn "noctalia" "msg" "screenshot-region"; }
   Mod+Shift+Ctrl+S { spawn "noctalia" "msg" "screenshot-fullscreen"; }
   Mod+Shift+Alt+S { screenshot-window; }

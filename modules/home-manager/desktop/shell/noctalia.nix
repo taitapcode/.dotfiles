@@ -34,11 +34,11 @@ in
               "ram"
               "brightness"
               "volume"
+              "notifications"
               "clipboard"
               "bluetooth"
               "network"
               "battery"
-              "notifications"
               "session"
             ];
             margin_edge = 0;
@@ -88,18 +88,18 @@ in
           pinned = [
             "com.mitchellh.ghostty"
             "zen-beta"
-            "com.nousresearch.hermes"
             "dev.noctalia.luciole"
+            "antigravity"
             "vesktop"
             "org.pwmt.zathura"
             "anki"
             "helium"
-            "antigravity"
             "LocalSend"
             "ai.storyteller.wordcraft"
             "ai.storyteller.deckcraft"
             "ai.storyteller.gridcraft"
             "ai.storyteller.photocraft"
+            "steam"
           ];
           position = "bottom";
           reserve_space = false;
@@ -202,7 +202,7 @@ in
             search_position = "top";
             providers = {
               emoji = {
-                global = true;
+                global = false;
                 prefix = "";
               };
               session.global = false;

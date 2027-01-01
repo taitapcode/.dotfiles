@@ -62,7 +62,7 @@ The repository defines two NixOS host configurations (`nixosConfigurations`), bo
   - Power / battery: `services.asusd` (charge limit **70%**, Quiet on battery / Performance on AC, `disable_nvidia_powerd_on_battery = true`). `powerManagement.powertop.enable = false` on purpose — do not re-enable.
 - **Filesystems**: NTFS `/mnt/Storage` via `ntfs3` (`nofail`), mounted by UUID.
 - **Network**: NetworkManager + Cloudflare WARP (`services.cloudflare-warp.enable = true`).
-- **Desktop**: Niri compositor + Noctalia shell bar, **SDDM (Wayland greeter) with the qylock `enfield` theme as display manager**, Catppuccin Mocha (accent `blue`), Banana cursor (`size = 28`), Colloid-Dark icons. The Noctalia Greeter (`greetd`) module still exists but is *not* enabled on this host.
+- **Desktop**: Niri compositor + Noctalia shell bar, **SDDM (Wayland greeter) with the qylock `sword` theme as display manager**, Catppuccin Mocha (accent `blue`), Banana cursor (`size = 28`), Colloid-Dark icons.
 - **Input**: `keyd` swaps `Caps Lock` ⇄ `Esc` at hardware level; `fcitx5` + Ngó Sen (Vietnamese, Wayland) with `waydroid` for Android apps.
 - **Display profile**: `kanshi` pins the internal panel to `1920x1080@144Hz`.
 - **All new modules, packages and changes MUST target and be verified against `asus-tuf`.**
@@ -133,7 +133,7 @@ Both lists are appended to every `nixosConfigurations.<host>.modules`, and `home
 .dotfiles/
 ├── flake.nix                # Entrypoint: inputs, scanModules, overlays, nixosConfigurations
 ├── flake.lock               # Pinned input hashes
-├── assets/                  # icons/, wallpapers/, profile.jpg, screenshot.png
+├── assets/                  # wallpapers/, profile.jpg, screenshot.png
 ├── config/                  # Raw app configs consumed by modules (see table below)
 │   ├── fcitx5/              # config + profile + conf/*.conf + ngosen-default.conf (seed)
 │   ├── niri/config.kdl
@@ -146,14 +146,14 @@ Both lists are appended to every `nixosConfigurations.<host>.modules`, and `home
 │   └── acer-aspire/         # configuration.nix + hardware.nix + home.nix  (LEGACY)
 ├── modules/
 │   ├── home-manager/
-│   │   ├── app/             # anki, antigravity, artcraft, ghostty, helium, mpv, obs, vesktop, zathura, zen-browser
+│   │   ├── app/             # anki, antigravity, artcraft, ghostty, helium, libreoffice, mpv, neovide, obs, vesktop, zathura, zen-browser
 │   │   ├── desktop/         # niri.nix
 │   │   │   └── shell/       # noctalia.nix
-│   │   └── programs/        # bat, eza, fcitx5, fish, fzf, git, hermes, kanshi, look, luciole, nh, nix-index, nvim, opencode, tmux, yazi, zoxide
+│   │   └── programs/        # bat, eza, fcitx5, fish, fzf, git, hermes, kanshi, look, luciole, nh, nix-index, nvim, opencode, sops, tmux, yazi, zoxide
 │   └── nixos/
 │       ├── program/         # fcitx5, localsend, luciole, steam, waydroid
-│       └── service/         # keyd, noctalia-greeter, qylock, sddm
-├── scripts/                 # default.nix + appimg.sh, battery.sh, note.sh, rcc.sh, touchpad.sh
+│       └── service/         # keyd, qylock, sddm
+├── scripts/                 # default.nix + appimg.sh, battery.sh, note.sh, rcc.sh
 └── secrets/                 # secrets.yaml — sops/age-encrypted (see section 5)
 ```
 
@@ -164,7 +164,6 @@ Both lists are appended to every `nixosConfigurations.<host>.modules`, and `home
   - `${self}/config/<app>/...`
   - `self + "/config/<app>"`
   - `${self}/assets/wallpapers/3.png`
-  - `${self}/assets/icons/battery-full.svg` (used in `xdg.desktopEntries` icons)
 
 ### Configuration Consumption Patterns (`config/` → modules)
 
@@ -242,19 +241,6 @@ theme = lib.mkOption {
 ```nix
 # modules/nixos/program/localsend.nix
 openFirewall = lib.mkOption { type = lib.types.bool; default = true; };
-```
-
-### Specialisation pattern
-
-Heavy / optional profiles are isolated behind a `useSpecialisation` boolean and `lib.mkMerge`, not enabled unconditionally (see `modules/nixos/program/steam.nix`):
-
-```nix
-config = lib.mkIf cfg.enable (
-  lib.mkMerge [
-    (lib.mkIf (!cfg.useSpecialisation) steamConfig)
-    (lib.mkIf cfg.useSpecialisation { specialisation.gaming.configuration = steamConfig; })
-  ]
-);
 ```
 
 ### Upstream module + declarative managed config (Hermes)
@@ -350,18 +336,6 @@ Consumers declare `sops.secrets."<name>"` guarded by `config.modules.home.progra
 - `modules.home.desktop.niri.enable` ⇒ also enables `modules.home.desktop.shell.noctalia` and sets the Wayland session variables.
 - `modules.nixos.service.qylock.enable` ⇒ also enables `modules.nixos.service.sddm` (SDDM is the display manager the qylock theme is applied to).
 
-### Niri runtime state via `include` (`config/niri/config.kdl`)
-
-`~/.config/niri` is a store symlink (`xdg.configFile."niri".source = self + "/config/niri"`), so nothing can edit `config.kdl` at runtime. Anything niri has to change live therefore lives in a writable file that `config.kdl` pulls in:
-
-```kdl
-include optional=true "~/.local/state/niri/touchpad.kdl"
-```
-
-- `include` works **only at the top level** (26.04 supports `optional=true` and `~` expansion); the included file is watched, so writing it live-reloads the config.
-- `input.touchpad` is a **non-merging** section, so the included block replaces the whole touchpad section — keep the included file down to the `off` flag and let the main config keep `tap` / `natural-scroll`.
-- Writer: `scripts/touchpad.sh` (`pkgs.myScripts.touchpad`), installed by `modules/home-manager/desktop/niri.nix` and bound to `XF86TouchpadToggle` (Fn+F10, confirmed via `/sys/class/input/*/capabilities/key`).
-
 ### Where to enable a new module
 
 Both host `home.nix` (Home Manager modules) and `configuration.nix` (NixOS modules) declare values in a single `modules = { ... }` block. `asus-tuf` is the host that must be updated; touch `acer-aspire` only if the change is genuinely shared.
@@ -380,7 +354,6 @@ Registered scripts:
 | `note.sh` | `git`, `neovim`, `coreutils` | `pkgs.myScripts.note` |
 | `rcc.sh` | `gcc` | `pkgs.myScripts.rcc` |
 | `battery.sh` | `libnotify`, `coreutils`, `gnugrep` + `asusctl` (Linux only) | `pkgs.myScripts.battery` |
-| `touchpad.sh` | `libnotify`, `coreutils`, `gnugrep` + `niri` (Linux only) | `pkgs.myScripts.touchpad` |
 | `appimg.sh` | `coreutils`, `desktop-file-utils`, `file`, `findutils`, `gawk`, `gnugrep`, `libarchive`, `squashfsTools` | `pkgs.myScripts.appimg` |
 
 ### Adding a new script

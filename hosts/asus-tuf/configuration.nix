@@ -98,7 +98,6 @@
       enable = true;
       binfmt = true;
     };
-    fish.enable = true;
     niri = {
       enable = true;
     };
@@ -115,10 +114,7 @@
     program = {
       fcitx5.enable = true;
       waydroid.enable = true;
-      steam = {
-        enable = true;
-        useSpecialisation = true;
-      };
+      steam.enable = true;
       localsend.enable = true;
       luciole.enable = true;
     };

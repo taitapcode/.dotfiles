@@ -25,7 +25,6 @@
 
   # Programs
   programs = {
-    fish.enable = true;
     niri = {
       enable = true;
       useNautilus = true;

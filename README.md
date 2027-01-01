@@ -23,7 +23,7 @@
 
 This repository contains my personal NixOS configuration. Built on **Nix Flakes** and **Home Manager**, it provides a cohesive, reproducible computing environment across system packages, kernel modules, hardware daemons, and granular userland configurations.
 
-The desktop is centered around **[Niri](https://github.com/YaLTeR/niri)** — an infinitely scrollable-tiling Wayland compositor — unified by the **[Noctalia](https://github.com/noctalia-dev/noctalia)** desktop shell, greeted at login by **[qylock](https://github.com/Darkkal44/qylock)**'s `enfield` SDDM theme, and styled throughout with the **Catppuccin Mocha** palette.
+The desktop is centered around **[Niri](https://github.com/YaLTeR/niri)** — an infinitely scrollable-tiling Wayland compositor — unified by the **[Noctalia](https://github.com/noctalia-dev/noctalia)** desktop shell, greeted at login by **[qylock](https://github.com/Darkkal44/qylock)**'s `sword` SDDM theme, and styled throughout with the **Catppuccin Mocha** palette.
 
 ---
 
@@ -32,7 +32,7 @@ The desktop is centered around **[Niri](https://github.com/YaLTeR/niri)** — an
 - **📜 Scrollable Tiling Workflow**: Effortless horizontal workspace scaling with Niri, featuring fluid animations, dynamic column sizing, and zero window overlap clutter.
 - **🎨 Unified Aesthetics**: System-wide Catppuccin Mocha (blue accent) theming applied across GTK, Qt, Ghostty, Neovim, Noctalia Shell, Banana cursor, and custom lockscreen visualizers.
 - **⚡ Zero-Boilerplate Module Discovery**: Flake architecture automatically scans and imports all NixOS and Home Manager modules recursively (`scanModules`), eliminating repetitive `default.nix` import lists.
-- **🎮 Isolated Gaming Specialisation**: High-performance Steam and Gamescope configuration isolated into a dedicated `gaming` boot specialisation to keep the primary profile lean.
+- **🎮 Gaming Support**: Steam, Gamescope session, and GameMode configured declaratively.
 - **⌨️ Keyboard & Input Comfort**:
   - Hardware-level `Caps Lock` ⇄ `Esc` swap managed by `keyd`.
   - Vietnamese input via `fcitx5` integrated seamlessly with Wayland and Neovim.
@@ -62,7 +62,7 @@ The desktop is centered around **[Niri](https://github.com/YaLTeR/niri)** — an
 - **Shell & Panel**: [Noctalia Shell](https://github.com/noctalia-dev/noctalia) (top bar, dock, control center, dynamic lockscreen widgets, wallpaper switcher)
 - **Launcher**: [Look](https://github.com/kunkka19xx/look) — keyboard-first launcher on `Mod + D`, Catppuccin theme, config merged from Nix into `~/.look/config`; indexes `~/.dotfiles` and `~/Projects` (depth 8), translation panel on `t"` (VI/EN/JA)
 - **File Manager**: [Luciole](https://github.com/noctalia-dev/luciole) — native Wayland, GPU-rendered; also serves the Open/Save dialogs through the `xdg-desktop-portal` FileChooser backend
-- **Display Manager**: [SDDM](https://github.com/sddm/sddm) (Wayland greeter, `weston`) with the [qylock](https://github.com/Darkkal44/qylock) `enfield` theme — animated video background, Orbitron font
+- **Display Manager**: [SDDM](https://github.com/sddm/sddm) (Wayland greeter, `weston`) with the [qylock](https://github.com/Darkkal44/qylock) `sword` theme
 - **Theme**: Catppuccin Mocha (Accent: Blue)
 - **Cursor**: Banana Cursor (`banana-cursor`)
 - **Icons**: Colloid Dark (`colloid-icon-theme`)
@@ -151,16 +151,7 @@ rcc solution.cpp        # Compiles with g++ -std=c++17 -O2 -Wall -Wextra, runs, 
 rcc main.c              # Compiles with gcc -std=c11 -O2 -Wall -Wextra, runs, and cleans up
 ```
 
-### 4. `touchpad` — Touchpad Toggle
-niri exposes no IPC for input devices, so the toggle rewrites the `off` flag of an included state file (`~/.local/state/niri/touchpad.kdl`) that niri watches and live-reloads, then reports the new state with a desktop notification. Bound to `Fn + F10` (`XF86TouchpadToggle`):
-```bash
-touchpad                # Toggle the touchpad off / on
-touchpad off            # Disable the touchpad
-touchpad on             # Re-enable the touchpad
-touchpad status         # Print the current touchpad state
-```
-
-### 5. `appimg` — AppImage Installer / Uninstaller
+### 4. `appimg` — AppImage Installer / Uninstaller
 AppImages installed outside the Nix store: `~/.local/bin/<name>` plus a `.desktop` entry carrying the app's own name and icons unpacked into the hicolor theme (on NixOS the file runs through binfmt → `appimage-run`, so the payload is unsquashed directly):
 ```bash
 appimg install file.AppImage      # Copy to ~/.local/bin, write .desktop + icons

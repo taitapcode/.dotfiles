@@ -59,10 +59,7 @@
           }
         ];
       };
-      hermes = {
-        enable = true;
-        desktop.enable = true;
-      };
+      hermes.enable = true;
       sops.enable = true;
       opencode.enable = true;
       look = {
