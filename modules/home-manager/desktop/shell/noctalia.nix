@@ -95,11 +95,11 @@ in
             "anki"
             "helium"
             "LocalSend"
+            "steam"
             "ai.storyteller.wordcraft"
             "ai.storyteller.deckcraft"
             "ai.storyteller.gridcraft"
             "ai.storyteller.photocraft"
-            "steam"
           ];
           position = "bottom";
           reserve_space = false;
