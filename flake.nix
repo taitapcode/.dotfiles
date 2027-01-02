@@ -65,14 +65,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    look = {
-      url = "github:kunkka19xx/look";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     luciole = {
       url = "github:noctalia-dev/luciole";
       inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    noctalia-plugins = {
+      url = "github:noctalia-dev/community-plugins";
+      flake = false;
     };
 
     ngosen = {

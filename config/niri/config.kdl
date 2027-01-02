@@ -131,13 +131,6 @@ layer-rule {
   place-within-backdrop true
 }
 
-window-rule {
-  match app-id="^lookapp$"
-  open-floating true
-  focus-ring { off; }
-  shadow { off; }
-}
-
 binds {
   Mod+Shift+Slash { show-hotkey-overlay; }
 
@@ -146,9 +139,9 @@ binds {
   Mod+Shift+B hotkey-overlay-title="Toggle battery limit" { spawn "battery" "toggle"; }
   Mod+E hotkey-overlay-title="Run a file explorer" { spawn "luciole"; }
 
-  // Launcher via Look. allow-inhibiting=false keeps the key ours while a fullscreen
+  // Launcher via Noctalia. allow-inhibiting=false keeps the key ours while a fullscreen
   // game, browser or VM holds a keyboard-shortcuts inhibitor.
-  Mod+D allow-inhibiting=false { spawn "lookapp" "--toggle"; }
+  Mod+D allow-inhibiting=false { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
 
   // Open menus via Noctalia
   Mod+S { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
@@ -180,6 +173,7 @@ binds {
   Super {
     release { toggle-overview; }
   }
+  Mod+Tab hotkey-overlay-title="Toggle overview" { toggle-overview; }
   Mod+C repeat=false { close-window; }
 
   // Navigation and Window moving

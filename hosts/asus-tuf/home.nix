@@ -62,11 +62,6 @@
       hermes.enable = true;
       sops.enable = true;
       opencode.enable = true;
-      look = {
-        enable = true;
-        # Render on the AMD iGPU: the first show on the dGPU costs ~1.9 s once it is idle.
-        vulkanIcd = "/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json";
-      };
       luciole.settings = {
         schema_version = 1;
         browser = {

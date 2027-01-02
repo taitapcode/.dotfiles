@@ -60,7 +60,7 @@ The desktop is centered around **[Niri](https://github.com/YaLTeR/niri)** — an
 ### Desktop & UI
 - **Compositor**: [Niri](https://github.com/YaLTeR/niri) (Scrollable-tiling Wayland compositor)
 - **Shell & Panel**: [Noctalia Shell](https://github.com/noctalia-dev/noctalia) (top bar, dock, control center, dynamic lockscreen widgets, wallpaper switcher)
-- **Launcher**: [Look](https://github.com/kunkka19xx/look) — keyboard-first launcher on `Mod + D`, Catppuccin theme, config merged from Nix into `~/.look/config`; indexes `~/.dotfiles` and `~/Projects` (depth 8), translation panel on `t"` (VI/EN/JA)
+- **Launcher**: [Noctalia Shell](https://github.com/noctalia-dev/noctalia) launcher on `Mod + D`; file search via the `nightwatch75/file-search` community plugin (`/fs <query>` in the launcher, `fzf` + `fd` index over `~`)
 - **File Manager**: [Luciole](https://github.com/noctalia-dev/luciole) — native Wayland, GPU-rendered; also serves the Open/Save dialogs through the `xdg-desktop-portal` FileChooser backend
 - **Display Manager**: [SDDM](https://github.com/sddm/sddm) (Wayland greeter, `weston`) with the [qylock](https://github.com/Darkkal44/qylock) `sword` theme
 - **Theme**: Catppuccin Mocha (Accent: Blue)
@@ -99,7 +99,7 @@ The desktop is centered around **[Niri](https://github.com/YaLTeR/niri)** — an
 | Shortcut | Action |
 | :--- | :--- |
 | `Mod + Return` | Spawn Ghostty Terminal |
-| `Mod + D` | Open the Look Launcher |
+| `Mod + D` | Open the Noctalia Launcher (`/fs` searches files) |
 | `Mod + B` | Launch Zen Browser |
 | `Mod + E` | Open Luciole File Manager |
 
@@ -179,7 +179,7 @@ appimg remove deckcraft           # Delete binary, entry, icons, extraction cach
 │   ├── home-manager/        # User-level modules (auto-discovered)
 │   │   ├── app/             # Desktop applications (Ghostty, Zen, etc.)
 │   │   ├── desktop/         # Niri and Noctalia Shell / Greeter configuration
-│   │   └── programs/        # CLI & user tools (Fish, Neovim, Bat, Eza, Git, Nh, Hermes, Sops, Look, Luciole)
+│   │   └── programs/        # CLI & user tools (Fish, Neovim, Bat, Eza, Git, Nh, Hermes, Sops, Luciole)
 │   └── nixos/               # System-level modules (auto-discovered)
 │       ├── program/         # System programs (Steam, Fcitx5, Waydroid, LocalSend, Luciole portal)
 │       └── service/         # System services (Keyd, qylock greeter, SDDM, Noctalia Greeter)

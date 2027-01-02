@@ -1,6 +1,8 @@
 {
   config,
+  inputs,
   lib,
+  pkgs,
   self,
   ...
 }:
@@ -14,6 +16,11 @@ in
     lib.mkEnableOption "Enable Noctalia shell configuration";
 
   config = lib.mkIf cfg.enable {
+    home.packages = [
+      pkgs.jq
+      pkgs.ncdu
+    ];
+
     programs.noctalia = {
       enable = true;
       systemd.enable = true;
@@ -179,7 +186,23 @@ in
           };
         };
 
-        plugins.enabled = [ ];
+        plugins = {
+          enabled = [ "nightwatch75/file-search" ];
+          source = [
+            {
+              name = "official";
+              kind = "git";
+              location = "https://github.com/noctalia-dev/official-plugins";
+              enabled = true;
+            }
+            {
+              name = "community";
+              kind = "path";
+              location = "${inputs.noctalia-plugins}";
+              enabled = true;
+            }
+          ];
+        };
 
         shell = {
           avatar_path = "${self}/assets/profile.jpg";

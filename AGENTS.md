@@ -94,12 +94,12 @@ The repository defines two NixOS host configurations (`nixosConfigurations`), bo
 | `hermes-agent` | `github:NousResearch/hermes-agent` | follows `nixpkgs` **and** `home-manager`; ships the upstream Home Manager module consumed by `programs/hermes.nix` |
 | `sops-nix` | `github:Mic92/sops-nix` | follows `nixpkgs`; supplies `homeManagerModules.sops` + `nixosModules.sops` (see section 5) |
 | `qylock` | `github:Darkkal44/qylock` | follows `nixpkgs`; supplies `nixosModules.default` (`programs.qylock`) + `packages.qylock-sddm-themes`, consumed by `service/qylock.nix` |
-| `look` | `github:kunkka19xx/look` | follows `nixpkgs`; supplies `homeModules.default` (`programs.lookapp`, binary + config merge), consumed by `programs/look.nix` |
+| `noctalia-plugins` | `github:noctalia-dev/community-plugins` | `flake = false`; read-only `path` source for the Noctalia plugin manager, consumed by `desktop/shell/noctalia.nix` |
 | `luciole` | `github:noctalia-dev/luciole` | follows `nixpkgs`; native Wayland file manager, supplies `homeModules.default` + `nixosModules.default`, consumed by `programs/luciole.nix` + `program/luciole.nix` (see section 5) |
 | `ngosen` | `github:ngosen/ngosen` | follows `nixpkgs`; Vietnamese fcitx5 addon (`packages.default` = `fcitx5-ngosen`, built from source: Rust + Qt), consumed by `program/fcitx5.nix` (see section 5) |
 
 - **Consistency Rule (hard)**: every new input MUST declare `inputs.nixpkgs.follows = "nixpkgs"` (and `home-manager.follows = "home-manager"` if it consumes Home Manager) to avoid duplicate package closures in the Nix store.
-- **Noctalia** is *not* a flake input: it comes from `pkgs.noctalia`, configured through the upstream NixOS/Home-Manager `noctalia` modules.
+- **Noctalia** is *not* a flake input: it comes from `pkgs.noctalia`, configured through the upstream NixOS/Home-Manager `noctalia` modules. The only plugin-related input is `noctalia-plugins` (the community plugin repo, read as a `path` source).
 
 ### Module wiring (zero-boilerplate)
 
@@ -149,7 +149,7 @@ Both lists are appended to every `nixosConfigurations.<host>.modules`, and `home
 │   │   ├── app/             # anki, antigravity, artcraft, ghostty, helium, libreoffice, mpv, neovide, obs, vesktop, zathura, zen-browser
 │   │   ├── desktop/         # niri.nix
 │   │   │   └── shell/       # noctalia.nix
-│   │   └── programs/        # bat, eza, fcitx5, fish, fzf, git, hermes, kanshi, look, luciole, nh, nix-index, nvim, opencode, sops, tmux, yazi, zoxide
+│   │   └── programs/        # bat, eza, fcitx5, fish, fzf, git, hermes, kanshi, luciole, nh, nix-index, nvim, opencode, sops, tmux, yazi, zoxide
 │   └── nixos/
 │       ├── program/         # fcitx5, localsend, luciole, steam, waydroid
 │       └── service/         # keyd, qylock, sddm
@@ -285,18 +285,15 @@ environment.systemPackages = [ ngosen ];
 - `services.displayManager.defaultSession = "niri"` picks the only Wayland session; the greeter runs on `wayland.compositor = "weston"` (nixpkgs default) — switch to `"kwin"` only if the greeter renders black.
 - **Cursor**: `[Theme] CursorTheme` alone is not enough on Wayland. SDDM hands the greeter only a whitelist of variables (`LANG*`, `LD_LIBRARY_PATH`, `QML2_IMPORT_PATH`, `QT_PLUGIN_PATH`, `XDG_DATA_DIRS`) and `libwayland-cursor` ignores `XDG_DATA_DIRS`, so the greeter finds no theme and draws **no pointer at all**. `General.GreeterEnvironment = "XCURSOR_PATH=<theme pkg>/share/icons:/run/current-system/sw/share/icons"` is what makes it resolvable — keep it, and keep `banana-cursor` in `environment.systemPackages`. Note `GreeterEnvironment` is also where nixpkgs sets `QT_WAYLAND_SHELL_INTEGRATION=layer-shell` for `compositor = "kwin"`, so merge rather than overwrite if you ever switch.
 
-### Launcher: Look (`programs/look.nix`)
+### Launcher: Noctalia + file-search plugin (`desktop/shell/noctalia.nix`)
 
-`modules/home-manager/programs/look.nix` imports `inputs.look.homeModules.default` and sets `programs.lookapp` — that single module both installs `lookapp` (upstream default package, i.e. `inputs.look.packages.<system>.default`) and merges declared keys into `~/.look/config`.
+The launcher is Noctalia's own: `noctalia msg panel-toggle launcher`, bound to `Mod+D allow-inhibiting=false` in `config/niri/config.kdl` (`allow-inhibiting=false` keeps the key ours while a fullscreen game/browser/VM holds a keyboard-shortcuts inhibitor). Noctalia's built-in providers have **no file search**; files come from the community plugin `nightwatch75/file-search`, enabled declaratively in `noctalia.nix`:
 
-- The upstream Home Manager module **merges** declared keys into `~/.look/config` rather than symlinking it, because Look rewrites that file itself from its settings panel; declared keys win, everything else in the file is preserved.
-- **The prebuilt binary is only on the project's own cache** (`lookapp` is absent from `cache.nixos.org`), so `lookapp` compiles from source (Rust + gpui) unless that cache is added as a substituter.
-- **niri has no API to register an app's global hotkey at runtime**, so Look's own hotkey is off (`settings.launcher_hotkey = "none"`) and the toggle is a hand-written bind in `config/niri/config.kdl`: `Mod+D allow-inhibiting=false { spawn "lookapp" "--toggle"; }`. `launcher_hotkey` is not an alternative to that bind — on niri Look only reports a "bind a key manually" notice (`wayland_shortcut.rs` matches `Compositor::Niri` to `report_niri_keybinding()` and registers nothing). `lookapp --toggle` reaches the running instance over D-Bus (`com.look.Desktop`) or, failing that, its control socket — no `gdbus` wrapper is needed (`gdbus` is not installed on this host; `dbus-send`/`busctl` are).
-- `allow-inhibiting=false` matters: without it niri hands `Mod+D` to a window holding a keyboard-shortcuts inhibitor (fullscreen games, browsers, VMs) and Look never opens over them.
-- `settings` also widens indexing: `file_scan_extra_roots = [ "~/.dotfiles" "~/Projects" ]` on top of the Linux defaults (`~/Desktop`, `~/Documents`, `~/Downloads`, `~/Pictures`, `~/Videos`) with `file_scan_depth = 8`. Extra roots may not nest inside a default root or in each other; hidden entries and `skip_dir_names` (`node_modules`, `.venv`, …) are never walked, so `.git` costs nothing and needs no `ignored_patterns_*`. Depth matters: the default 4 reaches only 251 of the 1583 files under `~/Projects` (the hermes-brain skills and HCMUT archives sit 5-8 deep) while 8 stays far under `file_scan_limit = 8000`. Translation needs no config — Look's own `t"` prefix uses the built-in `vi,en,ja` default.
-
-- **Autostart is Look's own XDG entry, not a niri `spawn-at-startup`.** `launch_at_login = true` makes Look write `~/.config/autostart/look.desktop` (`Exec=lookapp --hidden`) and `systemd-xdg-autostart-generator` turns it into `app-look@autostart.service` on `graphical-session.target` (proof: `/proc/<pid>/cgroup` of the resident, one start per login in `journalctl --user -u app-look@autostart.service`). Two starters race, so never add a second one.
-- `modules.home.programs.look.vulkanIcd` puts `VK_DRIVER_FILES` on that unit as a drop-in; the host picks the ICD. `asus-tuf` pins RADV, because the loader otherwise picks the NVIDIA dGPU: the first `show` after the dGPU idles costs ~1.9 s there, against ~110-200 ms on the iGPU with no `/dev/nvidia*` mapped. The binary stays unwrapped — Look rewrites its autostart `Exec` from `current_exe` and `path_alias`, which lands on the profile path only while no wrapper sits in front of it.
+- `flake.nix` has `noctalia-plugins = { url = "github:noctalia-dev/community-plugins"; flake = false; }`; `noctalia.nix` (needs `inputs`, `pkgs` in its args) exposes it as a `path` source named `community` under `plugins.source`, next to the `official` git source. An explicit `plugins.source` list **replaces** both default sources, so `official` is restated there.
+- `plugins.enabled = [ "nightwatch75/file-search" ]`. Plugin dependencies are not installed by the plugin itself: `fzf`, `fd`, `rg`, `lsblk` are already on PATH; `jq` + `ncdu` (Space tab) are added through `home.packages` in `noctalia.nix` because the pinned Home Manager rev has no `programs.noctalia.extraPackages`.
+- `/fs <query>` in the launcher searches files under `~` (plugin setting `search_folder`, default `$HOME`; `fd` index, `fzf --filter`, opens via `noctalia.openPath`). The plugin also ships a bar widget/panel with Space (ncdu) and Content (rg) tabs.
+- Settings-GUI overrides land in `~/.local/state/noctalia/settings.toml` (`[plugins] enabled`, `[plugin_settings."nightwatch75/file-search"]`) and win over the module; check live state with `noctalia msg plugins list`.
+- The rendered config is validated at build time (`noctalia config validate` inside the `noctalia-config.toml` derivation); `nix eval` alone does not build it.
 
 ### File manager: Luciole (`programs/luciole.nix` + `program/luciole.nix`)
 
